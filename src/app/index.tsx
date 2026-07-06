@@ -78,21 +78,21 @@ export default function App() {
           </ScrollView>
 
           <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/2721/2721264.png"
+            image="https://imgs.search.brave.com/tJrPWEOmUVl4rACfAnCQ5zh5X1Vxi1aKv7pIiGOzs-w/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/ZXMudmV4ZWxzLmNv/bS9tZWRpYS91c2Vy/cy8zLzEzMjA5OS9p/c29sYXRlZC9wcmV2/aWV3LzcyN2Q3MGNk/MmI3NWNhNGVkZmU0/ZWZkZDk5NjJlNDg0/LWljb25lLWRlLWNp/cmN1bG8tZGUtZXNj/dWRvLnBuZw"
             title="Cibersegurança"
             author="Edécio Fernando Iepsen"
             rating="4.8"
           />
 
           <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/4248/4248443.png"
+            image="https://imgs.search.brave.com/kKjWImxDbzYWdFAXsQMWW2obMDpYHG1EwcMRaxF3zsM/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9jZG4u/aWNvbnNjb3V0LmNv/bS9pY29uL2ZyZWUv/cG5nLTI1Ni9mcmVl/LXJvYm8taWNvbi1z/dmctZG93bmxvYWQt/cG5nLTc5MDU4ODYu/cG5nP2Y9d2VicCZ3/PTEyOA"
             title="Robótica"
             author="Elmasri / Navathe"
             rating="4.6"
           />
 
           <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/2920/2920349.png"
+            image="https://imgs.search.brave.com/WolRb6YG8s8bJgAhj3Ud3hSvC8yjP68uZcL9o_KBbXo/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9jZG4u/aWNvbnNjb3V0LmNv/bS9pY29uL2ZyZWUv/cG5nLTI1Ni9mcmVl/LWphdmFzY3JpcHQt/aWNvbi1zdmctZG93/bmxvYWQtcG5nLTEx/NzQ5NTAucG5nP2Y9/d2VicCZ3PTEyOA"
             title="Java Script"
             author="Ian Sommerville"
             rating="4.7"
