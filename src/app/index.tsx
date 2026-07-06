@@ -79,21 +79,21 @@ export default function App() {
 
           <BookCard
             image="https://cdn-icons-png.flaticon.com/512/2721/2721264.png"
-            title="Lógica de Programação"
+            title="Cibersegurança"
             author="Edécio Fernando Iepsen"
             rating="4.8"
           />
 
           <BookCard
             image="https://cdn-icons-png.flaticon.com/512/4248/4248443.png"
-            title="Banco de Dados"
+            title="Robótica"
             author="Elmasri / Navathe"
             rating="4.6"
           />
 
           <BookCard
             image="https://cdn-icons-png.flaticon.com/512/2920/2920349.png"
-            title="Engenharia de Software"
+            title="Java Script"
             author="Ian Sommerville"
             rating="4.7"
           />
