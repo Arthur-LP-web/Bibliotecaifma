@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   StyleSheet,
@@ -12,7 +14,46 @@ const GREEN = "#ff0000";
 const DARK_GREEN = "#006B32";
 const LIGHT_GREEN = "#EAF7EF";
 
+const API_URL = "http://127.0.0.1:8000";
+
+type Livro = {
+  id: number;
+  titulo: string;
+  autor: string;
+  categoria: string;
+  ano: number;
+};
+
 export default function App() {
+  const [livros, setLivros] = useState<Livro[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    buscarLivros();
+  }, []);
+
+  async function buscarLivros() {
+    try {
+      setCarregando(true);
+
+      const resposta = await fetch(`${API_URL}/livros`);
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao buscar livros");
+      }
+
+      const dados = await resposta.json();
+
+      setLivros(dados);
+      setErro("");
+    } catch (error) {
+      setErro("Não foi possível conectar à API.");
+      console.log(error);
+    } finally {
+      setCarregando(false);
+    }
+  }
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
@@ -78,26 +119,24 @@ export default function App() {
             <Text style={styles.category}>Romance</Text>
           </ScrollView>
 
-          <BookCard
-            image="https://imgs.search.brave.com/tJrPWEOmUVl4rACfAnCQ5zh5X1Vxi1aKv7pIiGOzs-w/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/ZXMudmV4ZWxzLmNv/bS9tZWRpYS91c2Vy/cy8zLzEzMjA5OS9p/c29sYXRlZC9wcmV2/aWV3LzcyN2Q3MGNk/MmI3NWNhNGVkZmU0/ZWZkZDk5NjJlNDg0/LWljb25lLWRlLWNp/cmN1bG8tZGUtZXNj/dWRvLnBuZw"
-            title="Cibersegurança"
-            author="Edécio Fernando Iepsen"
-            rating="4.8"
-          />
-
-          <BookCard
-            image="https://imgs.search.brave.com/kKjWImxDbzYWdFAXsQMWW2obMDpYHG1EwcMRaxF3zsM/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9jZG4u/aWNvbnNjb3V0LmNv/bS9pY29uL2ZyZWUv/cG5nLTI1Ni9mcmVl/LXJvYm8taWNvbi1z/dmctZG93bmxvYWQt/cG5nLTc5MDU4ODYu/cG5nP2Y9d2VicCZ3/PTEyOA"
-            title="Robótica"
-            author="Elmasri / Navathe"
-            rating="4.6"
-          />
-
-          <BookCard
-            image="https://imgs.search.brave.com/WolRb6YG8s8bJgAhj3Ud3hSvC8yjP68uZcL9o_KBbXo/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9jZG4u/aWNvbnNjb3V0LmNv/bS9pY29uL2ZyZWUv/cG5nLTI1Ni9mcmVl/LWphdmFzY3JpcHQt/aWNvbi1zdmctZG93/bmxvYWQtcG5nLTEx/NzQ5NTAucG5nP2Y9/d2VicCZ3PTEyOA"
-            title="Java Script"
-            author="Ian Sommerville"
-            rating="4.7"
-          />
+          {carregando ? (
+  <ActivityIndicator size="large" color={GREEN} />
+) : erro ? (
+  <Text>{erro}</Text>
+) : livros.length === 0 ? (
+  <Text>Nenhum livro cadastrado.</Text>
+) : (
+  livros.map((livro) => (
+    <BookCard
+      key={livro.id}
+      title={livro.titulo}
+      author={livro.autor}
+      category={livro.categoria}
+      year={livro.ano}
+    />
+  ))
+)}
+          
         </ScrollView>
 
         <View style={styles.bottomNav}>
@@ -111,20 +150,31 @@ export default function App() {
   );
 }
 
-function BookCard({ image, title, author, rating }) {
+type BookCardProps = {
+  title: string;
+  author: string;
+  category: string;
+  year: number;
+};
+
+function BookCard({ title, author, category, year }: BookCardProps) {
   return (
     <View style={styles.bookCard}>
-      <Image source={{ uri: image }} style={styles.bookImage} />
+      <Image
+        source={{
+          uri: "https://cdn-icons-png.flaticon.com/512/2232/2232688.png",
+        }}
+        style={styles.bookImage}
+      />
 
       <View style={styles.bookInfo}>
         <Text style={styles.bookTitle}>{title}</Text>
-        <Text style={styles.bookAuthor}>{author}</Text>
+        <Text style={styles.bookAuthor}>Autor: {author}</Text>
 
         <View style={styles.bookDetails}>
-          <Text style={styles.star}>⭐</Text>
-          <Text style={styles.rating}>{rating}</Text>
+          <Text style={styles.available}>{category}</Text>
           <Text style={styles.dot}>●</Text>
-          <Text style={styles.available}>Disponível</Text>
+          <Text style={styles.available}>{year}</Text>
         </View>
       </View>
 
@@ -133,7 +183,13 @@ function BookCard({ image, title, author, rating }) {
   );
 }
 
-function NavItem({ icon, label, active }) {
+type NavItemProps = {
+  icon: string;
+  label: string;
+  active?: boolean;
+};
+
+function NavItem({ icon, label, active = false }: NavItemProps) {
   return (
     <TouchableOpacity style={styles.navItem}>
       <Text style={[styles.navIcon, active && styles.navIconActive]}>
