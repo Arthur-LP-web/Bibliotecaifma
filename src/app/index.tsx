@@ -1,10 +1,13 @@
+
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -12,8 +15,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const GREEN = "#ff0000";
 const DARK_GREEN = "#006B32";
-const LIGHT_GREEN = "#EAF7EF";
-
 const API_URL = "http://127.0.0.1:8000";
 
 type Livro = {
@@ -29,10 +30,19 @@ export default function App() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
+  const [titulo, setTitulo] = useState("");
+  const [autor, setAutor] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [ano, setAno] = useState("");
+  const [cadastrando, setCadastrando] = useState(false);
+
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+
   useEffect(() => {
     buscarLivros();
   }, []);
 
+  // GET - BUSCAR LIVROS
   async function buscarLivros() {
     try {
       setCarregando(true);
@@ -54,6 +64,112 @@ export default function App() {
       setCarregando(false);
     }
   }
+
+  // POST E PUT - SALVAR LIVRO
+  async function salvarLivro() {
+    if (
+      !titulo.trim() ||
+      !autor.trim() ||
+      !categoria.trim() ||
+      !ano.trim()
+    ) {
+      Alert.alert("Atenção", "Preencha todos os campos.");
+      return;
+    }
+
+    const anoNumero = Number(ano);
+
+    if (!Number.isInteger(anoNumero) || anoNumero <= 0) {
+      Alert.alert("Atenção", "Digite um ano válido.");
+      return;
+    }
+
+    try {
+      setCadastrando(true);
+
+      const editando = editandoId !== null;
+
+      const url = editando
+        ? `${API_URL}/livros/${editandoId}`
+        : `${API_URL}/livros`;
+
+      const resposta = await fetch(url, {
+        method: editando ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          titulo: titulo.trim(),
+          autor: autor.trim(),
+          categoria: categoria.trim(),
+          ano: anoNumero,
+        }),
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao salvar livro");
+      }
+
+      Alert.alert(
+        "Sucesso",
+        editando
+          ? "Livro atualizado com sucesso!"
+          : "Livro cadastrado com sucesso!"
+      );
+
+      limparFormulario();
+      await buscarLivros();
+    } catch (error) {
+      Alert.alert("Erro", "Não foi possível salvar o livro.");
+      console.log(error);
+    } finally {
+      setCadastrando(false);
+    }
+  }
+
+  // CARREGAR DADOS PARA EDIÇÃO
+  function editarLivro(livro: Livro) {
+    setTitulo(livro.titulo);
+    setAutor(livro.autor);
+    setCategoria(livro.categoria);
+    setAno(String(livro.ano));
+    setEditandoId(livro.id);
+
+    Alert.alert(
+      "Editar livro",
+      "Altere os campos no formulário e clique em Salvar alterações."
+    );
+  }
+
+  // LIMPAR FORMULÁRIO
+  function limparFormulario() {
+    setTitulo("");
+    setAutor("");
+    setCategoria("");
+    setAno("");
+    setEditandoId(null);
+  }
+
+  // DELETE - EXCLUIR LIVRO
+  async function excluirLivro(id: number) {
+    try {
+      const resposta = await fetch(`${API_URL}/livros/${id}`, {
+        method: "DELETE",
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao excluir livro");
+      }
+
+      Alert.alert("Sucesso", "Livro excluído com sucesso!");
+
+      await buscarLivros();
+    } catch (error) {
+      Alert.alert("Erro", "Não foi possível excluir o livro.");
+      console.log(error);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
@@ -66,7 +182,9 @@ export default function App() {
             <View>
               <Text style={styles.logo}>IFMA</Text>
               <Text style={styles.title}>Biblioteca IFMA</Text>
-              <Text style={styles.subtitle}>Seu conhecimento começa aqui</Text>
+              <Text style={styles.subtitle}>
+                Seu conhecimento começa aqui
+              </Text>
             </View>
 
             <View style={styles.notification}>
@@ -83,7 +201,10 @@ export default function App() {
 
           <View style={styles.banner}>
             <View style={styles.bannerTextArea}>
-              <Text style={styles.bannerTitle}>Explore nossa biblioteca</Text>
+              <Text style={styles.bannerTitle}>
+                Explore nossa biblioteca
+              </Text>
+
               <Text style={styles.bannerSubtitle}>
                 Milhares de títulos disponíveis para você!
               </Text>
@@ -111,7 +232,9 @@ export default function App() {
             showsHorizontalScrollIndicator={false}
             style={styles.categoryScroll}
           >
-            <Text style={[styles.category, styles.categoryActive]}>Todos</Text>
+            <Text style={[styles.category, styles.categoryActive]}>
+              Todos
+            </Text>
             <Text style={styles.category}>Tecnologia</Text>
             <Text style={styles.category}>Educação</Text>
             <Text style={styles.category}>Ciências</Text>
@@ -119,24 +242,94 @@ export default function App() {
             <Text style={styles.category}>Romance</Text>
           </ScrollView>
 
+          {/* FORMULÁRIO */}
+          <View style={styles.formulario}>
+            <Text style={styles.formularioTitulo}>
+              {editandoId !== null
+                ? "Editar livro"
+                : "Cadastrar novo livro"}
+            </Text>
+
+            <TextInput
+              style={styles.campo}
+              placeholder="Título do livro"
+              placeholderTextColor="#888888"
+              value={titulo}
+              onChangeText={setTitulo}
+            />
+
+            <TextInput
+              style={styles.campo}
+              placeholder="Nome do autor"
+              placeholderTextColor="#888888"
+              value={autor}
+              onChangeText={setAutor}
+            />
+
+            <TextInput
+              style={styles.campo}
+              placeholder="Categoria"
+              placeholderTextColor="#888888"
+              value={categoria}
+              onChangeText={setCategoria}
+            />
+
+            <TextInput
+              style={styles.campo}
+              placeholder="Ano de publicação"
+              placeholderTextColor="#888888"
+              value={ano}
+              onChangeText={setAno}
+              keyboardType="numeric"
+              maxLength={4}
+            />
+
+            <TouchableOpacity
+              style={styles.botaoCadastrar}
+              onPress={salvarLivro}
+              disabled={cadastrando}
+            >
+              <Text style={styles.textoBotaoCadastrar}>
+                {cadastrando
+                  ? "Salvando..."
+                  : editandoId !== null
+                  ? "Salvar alterações"
+                  : "Cadastrar livro"}
+              </Text>
+            </TouchableOpacity>
+
+            {editandoId !== null && (
+              <TouchableOpacity
+                style={styles.botaoCancelar}
+                onPress={limparFormulario}
+              >
+                <Text style={styles.textoCancelar}>
+                  Cancelar edição
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* LISTA DE LIVROS */}
           {carregando ? (
-  <ActivityIndicator size="large" color={GREEN} />
-) : erro ? (
-  <Text>{erro}</Text>
-) : livros.length === 0 ? (
-  <Text>Nenhum livro cadastrado.</Text>
-) : (
-  livros.map((livro) => (
-    <BookCard
-      key={livro.id}
-      title={livro.titulo}
-      author={livro.autor}
-      category={livro.categoria}
-      year={livro.ano}
-    />
-  ))
-)}
-          
+            <ActivityIndicator size="large" color={GREEN} />
+          ) : erro ? (
+            <Text>{erro}</Text>
+          ) : livros.length === 0 ? (
+            <Text>Nenhum livro cadastrado.</Text>
+          ) : (
+            livros.map((livro) => (
+              <BookCard
+                key={livro.id}
+                title={livro.titulo}
+                author={livro.autor}
+                category={livro.categoria}
+                year={livro.ano}
+                onEditar={() => editarLivro(livro)}
+                onExcluir={() => excluirLivro(livro.id)}
+              />
+            ))
+          )}
         </ScrollView>
 
         <View style={styles.bottomNav}>
@@ -150,14 +343,24 @@ export default function App() {
   );
 }
 
+// CARTÃO DO LIVRO
 type BookCardProps = {
   title: string;
   author: string;
   category: string;
   year: number;
+  onEditar: () => void;
+  onExcluir: () => void;
 };
 
-function BookCard({ title, author, category, year }: BookCardProps) {
+function BookCard({
+  title,
+  author,
+  category,
+  year,
+  onEditar,
+  onExcluir,
+}: BookCardProps) {
   return (
     <View style={styles.bookCard}>
       <Image
@@ -176,13 +379,28 @@ function BookCard({ title, author, category, year }: BookCardProps) {
           <Text style={styles.dot}>●</Text>
           <Text style={styles.available}>{year}</Text>
         </View>
-      </View>
 
-      <Text style={styles.arrow}>›</Text>
+        <View style={styles.acoesLivro}>
+          <TouchableOpacity
+            style={styles.botaoEditar}
+            onPress={onEditar}
+          >
+            <Text style={styles.textoAcao}>Editar</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.botaoExcluir}
+            onPress={onExcluir}
+          >
+            <Text style={styles.textoAcao}>Excluir</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 }
 
+// NAVEGAÇÃO
 type NavItemProps = {
   icon: string;
   label: string;
@@ -195,6 +413,7 @@ function NavItem({ icon, label, active = false }: NavItemProps) {
       <Text style={[styles.navIcon, active && styles.navIconActive]}>
         {icon}
       </Text>
+
       <Text style={[styles.navLabel, active && styles.navLabelActive]}>
         {label}
       </Text>
@@ -202,6 +421,7 @@ function NavItem({ icon, label, active = false }: NavItemProps) {
   );
 }
 
+// ESTILOS
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -373,6 +593,60 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
 
+  formulario: {
+    backgroundColor: "#F5F5F5",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 25,
+    borderWidth: 1,
+    borderColor: "#E1E1E1",
+  },
+
+  formularioTitulo: {
+    fontSize: 21,
+    fontWeight: "900",
+    color: GREEN,
+    marginBottom: 15,
+  },
+
+  campo: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DDDDDD",
+    borderRadius: 10,
+    padding: 13,
+    fontSize: 15,
+    color: "#222222",
+    marginBottom: 12,
+  },
+
+  botaoCadastrar: {
+    backgroundColor: GREEN,
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 5,
+  },
+
+  textoBotaoCadastrar: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "900",
+  },
+
+  botaoCancelar: {
+    backgroundColor: "#666666",
+    padding: 13,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 10,
+  },
+
+  textoCancelar: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+
   bookCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -386,10 +660,10 @@ const styles = StyleSheet.create({
   },
 
   bookImage: {
-    width: 82,
+    width: 65,
     height: 82,
     borderRadius: 12,
-    marginRight: 16,
+    marginRight: 12,
     resizeMode: "contain",
   },
 
@@ -415,34 +689,41 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  star: {
-    fontSize: 18,
-    marginRight: 4,
-  },
-
-  rating: {
-    fontSize: 15,
-    color: GREEN,
-    fontWeight: "900",
-    marginRight: 16,
-  },
-
   dot: {
     color: GREEN,
     fontSize: 18,
-    marginRight: 6,
+    marginHorizontal: 6,
   },
 
   available: {
-    fontSize: 15,
+    fontSize: 14,
     color: "#555555",
   },
 
-  arrow: {
-    fontSize: 40,
-    color: GREEN,
-    fontWeight: "300",
-    marginLeft: 8,
+  acoesLivro: {
+    flexDirection: "row",
+    marginTop: 12,
+    gap: 8,
+  },
+
+  botaoEditar: {
+    backgroundColor: "#006B32",
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 8,
+  },
+
+  botaoExcluir: {
+    backgroundColor: GREEN,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 8,
+  },
+
+  textoAcao: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 12,
   },
 
   bottomNav: {
